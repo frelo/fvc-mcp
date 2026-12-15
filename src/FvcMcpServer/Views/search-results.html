@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; font: 13px system-ui, sans-serif; }
+  body { margin: 0; padding: 8px; }
+  #status { opacity: .7; margin: 0 0 8px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .card { border: 1px solid rgba(128,128,128,.35); border-radius: 6px; overflow: hidden; }
+  .pic { aspect-ratio: 16/9; background: rgba(128,128,128,.15); display: block; width: 100%; object-fit: cover; }
+  .meta { padding: 6px 8px; }
+  .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { opacity: .7; font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .row .sub { flex: 1; }
+  button { font: inherit; font-size: 12px; padding: 2px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<p id="status">Searching the catalog...</p>
+<div id="grid"></div>
+<script>
+// MCP Apps view for search_videos: JSON-RPC over postMessage with the host (SEP-1865).
+let nextId = 1;
+const pending = {};
+
+function send(msg) { window.parent.postMessage(Object.assign({ jsonrpc: "2.0" }, msg), "*"); }
+function request(method, params) {
+  const id = nextId++;
+  send({ id, method, params });
+  return new Promise((resolve, reject) => { pending[id] = { resolve, reject }; });
+}
+function callTool(name, args) { return request("tools/call", { name, arguments: args }); }
+
+window.addEventListener("message", e => {
+  const m = e.data;
+  if (!m || m.jsonrpc !== "2.0") return;
+  if (m.id !== undefined && pending[m.id]) {
+    const p = pending[m.id]; delete pending[m.id];
+    m.error ? p.reject(m.error) : p.resolve(m.result);
+  } else if (m.method === "ui/notifications/tool-result") {
+    show(m.params);
+  } else if (m.method === "ui/notifications/tool-cancelled") {
+    status("The search was cancelled.");
+  } else if (m.method === "ui/resource-teardown" && m.id !== undefined) {
+    send({ id: m.id, result: {} });
+  }
+});
+
+function status(text) { document.getElementById("status").textContent = text; }
+
+function textOf(result) {
+  const block = (result && result.content || []).find(c => c.type === "text");
+  return block ? block.text : "";
+}
+
+function time(seconds) {
+  const s = Math.round(seconds || 0), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0");
+}
+
+function show(result) {
+  if (result.isError) { status(textOf(result)); return; }
+  let parsed;
+  try { parsed = JSON.parse(textOf(result)); } catch { status(textOf(result)); return; }
+  const videos = Array.isArray(parsed) ? parsed : parsed.data || [];
+  const total = parsed.totalCount ?? videos.length;
+  status(videos.length === total ? `${total} videos` : `${videos.length} of ${total} videos`);
+
+  const grid = document.getElementById("grid");
+  grid.textContent = "";
+  for (const v of videos) {
+    const card = document.createElement("div");
+    card.className = "card";
+    const name = v.title || (v.filePath || "").split(/[\\/]/).pop();
+    card.title = v.filePath || "";
+    const img = document.createElement("img");
+    img.className = "pic";
+    img.alt = name;
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const t = document.createElement("div"); t.className = "title"; t.textContent = name;
+    const sub = document.createElement("div"); sub.className = "sub";
+    sub.textContent = time(v.lengthSeconds) + (v.rating ? "  " + "★".repeat(v.rating) : "") + "  #" + v.id;
+    const play = document.createElement("button");
+    play.textContent = "Play";
+    play.title = "Play in Fast Video Cataloger";
+    play.onclick = async () => {
+      const r = await callTool("play_video", { videoId: v.id }).catch(err => ({ isError: true, content: [{ type: "text", text: err.message || String(err) }] }));
+      if (r.isError) status(textOf(r));
+    };
+    const row = document.createElement("div"); row.className = "row";
+    row.append(sub, play);
+    meta.append(t, row);
+    card.append(img, meta);
+    grid.append(card);
+    picture(v.id, img, v.filePath || "");
+  }
+}
+
+// The page may not load anything from outside, so the first scene comes through the tools as data.
+// A sound recording has no scenes: it gets a loudspeaker, as in the program's catalog.
+const AUDIO = /\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i;
+const SPEAKER = "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#333"/>' +
+  '<path d="M128 74h20l26-22v76l-26-22h-20z" fill="#ccc"/>' +
+  '<path d="M186 70a28 28 0 0 1 0 40M198 56a46 46 0 0 1 0 68" fill="none" stroke="#ccc" stroke-width="7" stroke-linecap="round"/></svg>');
+
+async function picture(videoId, img, file) {
+  try {
+    const scenes = JSON.parse(textOf(await callTool("get_video_scenes", { videoId, limit: 1 })));
+    const first = (scenes.data || scenes)[0];
+    if (!first) { if (AUDIO.test(file)) img.src = SPEAKER; return; }
+    const r = await callTool("get_scene_image", { thumbnailId: first.id });
+    const block = (r.content || []).find(c => c.type === "image");
+    if (block) img.src = `data:${block.mimeType};base64,${block.data}`;
+  } catch { /* leave the grey box */ }
+}
+
+new ResizeObserver(() => send({ method: "ui/notifications/size-changed",
+  params: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight } }))
+  .observe(document.body);
+
+request("ui/initialize", {
+  protocolVersion: "2026-01-26",
+  appInfo: { name: "fvc-search-results", version: "1.0.0" },
+  clientInfo: { name: "fvc-search-results", version: "1.0.0" },
+  appCapabilities: {}, capabilities: {}
+}).then(() => send({ method: "ui/notifications/initialized" }))
+  .catch(err => status("The host did not start the view: " + (err.message || err)));
+</script>
+</body>
+</html>

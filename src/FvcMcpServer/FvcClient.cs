@@ -32,23 +32,51 @@ namespace FvcMcpServer
     public class FvcClient : IDisposable
     {
         private readonly HttpClient _http;
-        private readonly string _baseUrl;
+        private readonly string _serverUrl;
+        private readonly string _apiKey;
+        private readonly bool _findDesktop;
+        private string _baseUrl;
 
-        public FvcClient(string baseUrl, string apiKey)
+        /// <param name="findDesktop">
+        /// No server address was configured: use the catalog open in the desktop program when it
+        /// is running, and the server at baseUrl when it is not.
+        /// </param>
+        public FvcClient(string baseUrl, string apiKey, bool findDesktop = false)
         {
-            _baseUrl = (baseUrl ?? "").TrimEnd('/');
+            _serverUrl = _baseUrl = (baseUrl ?? "").TrimEnd('/');
+            _apiKey = apiKey;
+            _findDesktop = findDesktop;
 
             _http = new HttpClient();
             _http.Timeout = TimeSpan.FromSeconds(100);
+        }
 
-            if (!string.IsNullOrEmpty(apiKey))
+        public static string DesktopFile => System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "FastVideoCataloger", "local-api.json");
+
+        /// <summary>
+        /// The address and key the desktop program wrote when it started its local REST API
+        /// (LocalRestApiHost), null when it is not running. Read for every request: the program
+        /// is started and closed while this process lives, with a new port and key each time.
+        /// </summary>
+        public static (string url, string key)? ReadDesktop(string file)
+        {
+            try
             {
-                _http.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", apiKey);
+                using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(file));
+                using (System.Diagnostics.Process.GetProcessById(doc.RootElement.GetProperty("pid").GetInt32())) { }
+                return (doc.RootElement.GetProperty("url").GetString().TrimEnd('/'),
+                        doc.RootElement.GetProperty("key").GetString());
+            }
+            catch
+            {
+                return null; // no file, or left behind by a program that is gone
             }
         }
 
-        public string BaseUrl => _baseUrl;
+        /// <summary>True when requests go to the desktop program, which has a player, and not to a server.</summary>
+        public bool UsesDesktop => _findDesktop && ReadDesktop(DesktopFile) != null;
 
         /// <summary>
         /// Builds a query string from the parameters that were actually supplied.
@@ -75,7 +103,13 @@ namespace FvcMcpServer
 
         private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object body, CancellationToken ct)
         {
+            var desktop = _findDesktop ? ReadDesktop(DesktopFile) : null;
+            _baseUrl = desktop?.url ?? _serverUrl;
+            string key = desktop != null ? desktop.Value.key : _apiKey;
+
             using var request = new HttpRequestMessage(method, _baseUrl + path);
+            if (!string.IsNullOrEmpty(key))
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
 
             if (body != null)
             {
@@ -95,12 +129,15 @@ namespace FvcMcpServer
             catch (HttpRequestException ex)
             {
                 throw new FvcException(
-                    $"Could not reach the catalog server at {_baseUrl} ({ex.Message}). " +
-                    "This connector talks to the Fast Video Cataloger server, not to the Fast Video " +
-                    "Cataloger application, so having the program open is not enough: a catalog has to " +
-                    "be shared from the Server page on the Start screen: run Setup the first time, " +
-                    "click Start Server after that. " +
-                    "If it is already shared, check that FVC_SERVER_URL points at it.");
+                    _findDesktop
+                    ? $"Fast Video Cataloger is not running, and no catalog server answers at {_baseUrl} ({ex.Message}). " +
+                      "Start Fast Video Cataloger and open a catalog, then try again. " +
+                      "To use a shared catalog instead, set FVC_SERVER_URL to its server."
+                    : $"Could not reach the catalog server at {_baseUrl} ({ex.Message}). " +
+                      "FVC_SERVER_URL is set, so this connector talks to that server and not to the Fast Video " +
+                      "Cataloger program: a catalog has to be shared from the Server page on the Start screen " +
+                      "(run Setup the first time, click Start Server after that), and FVC_SERVER_URL has to " +
+                      "point at it. Remove FVC_SERVER_URL to use the catalog open in the program instead.");
             }
 
             if (response.StatusCode == HttpStatusCode.Unauthorized)

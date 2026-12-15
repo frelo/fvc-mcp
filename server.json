@@ -3,7 +3,7 @@
   "name": "com.videocataloger/fvc-mcp",
   "title": "Fast Video Cataloger",
   "description": "Search, view and tag your local video library from Claude: transcripts, scenes, visual search.",
-  "version": "10.6.0",
+  "version": "10.7.0",
   "websiteUrl": "https://videocataloger.com/mcp-server-video-library/",
   "repository": {
     "url": "https://github.com/frelo/fvc-mcp",
@@ -12,22 +12,21 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/frelo/fvc-mcp/releases/download/v10.6.0/fvc-mcp-10.6.0.mcpb",
-      "fileSha256": "59608c7c7ce07506deca01bc44c71625e98b461f076c56167d67f5517f6e005f",
+      "identifier": "https://github.com/frelo/fvc-mcp/releases/download/v10.7.0/fvc-mcp-10.7.0.mcpb",
+      "fileSha256": "68439e2cb27aeb15b76d73e4489f1d6c95e9601345a98a923d75fc6e9f67fb71",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "FVC_SERVER_URL",
-          "description": "Address of your Fast Video Cataloger server",
-          "default": "http://localhost:8754",
+          "description": "Address of a Fast Video Cataloger server. Leave unset to use the catalog open in the program (10.7 or later).",
           "isRequired": false
         },
         {
           "name": "FVC_API_KEY",
-          "description": "API key from Manage Users in Fast Video Cataloger (Viewer or Editor)",
-          "isRequired": true,
+          "description": "API key from Manage Users (Viewer or Editor); only with FVC_SERVER_URL",
+          "isRequired": false,
           "isSecret": true
         }
       ]

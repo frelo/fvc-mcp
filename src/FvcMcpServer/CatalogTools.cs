@@ -52,6 +52,7 @@ namespace FvcMcpServer
         // ---------------------------------------------------------------- searching
 
         [McpServerTool(Name = "search_videos", ReadOnly = true, Title = "Search videos")]
+        [McpMeta("ui", JsonValue = """{"resourceUri":"ui://fvc/search-results"}""")]
         [Description("Search the user's Fast Video Cataloger catalog - their local library of video files, " +
                      "not cloud storage or the file system. Use this for any question about their videos, " +
                      "footage or clips. Use 'query' for a free text search over titles, descriptions and " +
@@ -400,10 +401,28 @@ namespace FvcMcpServer
             return ImageContentBlock.FromBytes(bytes, mimeType);
         }
 
+        [McpServerTool(Name = "play_video", ReadOnly = true, Title = "Play a video")]
+        [Description("Play a video in Fast Video Cataloger's own player on the user's screen, from the start " +
+                     "or from a time in seconds, e.g. the timecode of a scene from search_scenes or a transcript " +
+                     "line. Use it when the user asks to watch, play or show a video. Works only with the " +
+                     "catalog open in the program on this computer, not with a shared catalog server.")]
+        public async Task<string> PlayVideo(
+            [Description("The video's catalog id.")] long videoId,
+            [Description("Where to start, in seconds from the beginning. Defaults to the start.")] double? startSeconds = null,
+            CancellationToken ct = default)
+        {
+            if (!_client.UsesDesktop)
+                throw new FvcException("Playing a video needs Fast Video Cataloger running on this computer with the " +
+                    "catalog open, and FVC_SERVER_URL not set: a shared catalog server has no player.");
+            string q = FvcClient.Query(("videoId", videoId), ("time", startSeconds));
+            return await _client.PostAsync("/api/v1/player/play" + q, null, ct);
+        }
+
         [McpServerTool(Name = "catalog_stats", ReadOnly = true, Title = "Catalog size")]
         [Description("How many videos, actors and images the Fast Video Cataloger catalog holds. This is " +
                      "the user's local video library, not cloud storage or the file system. Useful as a " +
-                     "first call to confirm the connection works and to judge how broad a search should be.")]
+                     "first call to confirm the connection works and to judge how broad a search should be. On a server " +
+                     "it also gives the disk used by uploaded videos and the free space left for uploads, in bytes.")]
         public Task<string> CatalogStats(CancellationToken ct = default)
         {
             return _client.GetAsync("/api/v1/stats", ct);

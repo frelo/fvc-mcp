@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "fast-video-cataloger",
   "display_name": "Fast Video Cataloger",
-  "version": "10.6.0",
+  "version": "10.7.0",
   "description": "Search, view and tag your local video library from Claude: transcripts, scenes, visual search.",
-  "long_description": "Fast Video Cataloger keeps a searchable catalog of your own video files on Windows: scene thumbnails, keywords, transcripts and faces. This extension lets Claude work with that catalog. Find videos and moments by what was said or by what the picture shows (visual search, nothing tagged first), fetch scene thumbnails to judge a shot, and, with an Editor key, tag videos, gather clips into bins and edit the catalog: video details, cast, people, keywords and keyword groups.\n\n**Requires Fast Video Cataloger 10.4 or later** (Windows, free 30-day trial) with your catalog shared through its server: in the program, open the start page's Server section and click Setup. Create an API key with Manage Users in the same section: Viewer to search and read, Editor to also tag, build bins and edit the catalog.\n\nThe extension talks to the Fast Video Cataloger server on your own computer. No video is uploaded; Claude receives the titles, transcript lines and scene images it asks for.",
+  "long_description": "Fast Video Cataloger keeps a searchable catalog of your own video files on Windows: scene thumbnails, keywords, transcripts and faces. This extension lets Claude work with that catalog. Find videos and moments by what was said or by what the picture shows (visual search, nothing tagged first), fetch scene thumbnails to judge a shot, play a video from a given time, and tag videos, gather clips into bins and edit the catalog: video details, cast, people, keywords and keyword groups.\n\n**Requires Fast Video Cataloger 10.4 or later** (Windows). [Download the free 30-day trial](https://videocataloger.com/download/?utm_source=claude-desktop&utm_medium=referral&utm_campaign=fvc-mcp). With 10.7 or later there is nothing to set up: leave the server address and API key empty and Claude works on the catalog open in the program, which must be running. For a catalog shared through the Fast Video Cataloger server, fill in the server address and an API key from Manage Users: Viewer to search and read, Editor to also tag, build bins and edit the catalog.\n\nEverything runs on your own computer. No video is uploaded; Claude receives the titles, transcript lines and scene images it asks for.\n\n[Setup guide](https://videocataloger.com/docs/user-guide/how-to/connect-an-ai-assistant/?utm_source=claude-desktop&utm_medium=referral&utm_campaign=fvc-mcp) · [What you can ask](https://videocataloger.com/mcp-server-video-library/?utm_source=claude-desktop&utm_medium=referral&utm_campaign=fvc-mcp) · [videocataloger.com](https://videocataloger.com/?utm_source=claude-desktop&utm_medium=referral&utm_campaign=fvc-mcp)",
   "author": {
     "name": "VideoStorm Sweden AB",
     "url": "https://videocataloger.com/"
@@ -14,7 +14,7 @@
     "url": "https://github.com/frelo/fvc-mcp.git"
   },
   "homepage": "https://videocataloger.com/mcp-server-video-library/",
-  "documentation": "https://videocataloger.com/docs/server/serving-media/mcp-server/",
+  "documentation": "https://videocataloger.com/docs/user-guide/how-to/connect-an-ai-assistant/",
   "support": "https://github.com/frelo/fvc-mcp/issues",
   "icon": "icon.png",
   "server": {
@@ -77,6 +77,10 @@
     {
       "name": "get_scene_image",
       "description": "The thumbnail image itself, so the assistant can see the shot."
+    },
+    {
+      "name": "play_video",
+      "description": "Play a video in Fast Video Cataloger's own player, from the start or from a given time. Only with the catalog open in the program."
     },
     {
       "name": "catalog_stats",
@@ -215,17 +219,17 @@
   "user_config": {
     "server_url": {
       "type": "string",
-      "title": "Fast Video Cataloger server address",
-      "description": "The address of your Fast Video Cataloger server. Leave as is when it runs on this computer.",
-      "default": "http://localhost:8754",
-      "required": true
+      "title": "Server address (optional)",
+      "description": "Leave empty to use the catalog open in Fast Video Cataloger on this computer (10.7 or later). Fill in only for a catalog shared through the Fast Video Cataloger server, for example http://localhost:8754.",
+      "default": "",
+      "required": false
     },
     "api_key": {
       "type": "string",
-      "title": "API key",
-      "description": "Create one in Fast Video Cataloger with Manage Users in the start page's Server section. Viewer to search and read, Editor to also tag and build bins.",
+      "title": "API key (only with a server address)",
+      "description": "Only for a shared catalog server: create one with Manage Users in the start page's Server section. Viewer to search and read, Editor to also tag and build bins. Leave empty for the catalog open in the program.",
       "sensitive": true,
-      "required": true
+      "required": false
     }
   }
 }

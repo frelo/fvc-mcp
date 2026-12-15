@@ -14,7 +14,8 @@ namespace FvcMcpServer
     /// protocol itself - all logging goes to stderr.
     ///
     /// Configuration comes from the environment, which is how MCP hosts pass settings:
-    ///   FVC_SERVER_URL  address of the catalog server (default http://localhost:8754)
+    ///   FVC_SERVER_URL  address of the catalog server. Not set: the catalog open in the desktop
+    ///                   program when it is running (FvcClient.ReadDesktop), else http://localhost:8754
     ///   FVC_API_KEY     API key created with POST /api/v1/apikeys; optional for a
     ///                   catalog that has no user accounts configured
     /// </summary>
@@ -36,7 +37,9 @@ namespace FvcMcpServer
                     apiKey = args[i + 1];
             }
 
-            if (string.IsNullOrWhiteSpace(serverUrl))
+            // No address given: the catalog open in the desktop program, else the default server
+            bool findDesktop = string.IsNullOrWhiteSpace(serverUrl);
+            if (findDesktop)
                 serverUrl = DefaultServerUrl;
 
             if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out _))
@@ -62,7 +65,7 @@ namespace FvcMcpServer
 
             builder.Logging.SetMinimumLevel(logLevel);
 
-            builder.Services.AddSingleton(_ => new FvcClient(serverUrl, apiKey));
+            builder.Services.AddSingleton(_ => new FvcClient(serverUrl, apiKey, findDesktop));
 
             builder.Services
                 .AddMcpServer(options =>
@@ -79,7 +82,8 @@ namespace FvcMcpServer
                     options.ServerInstructions = CatalogTools.ServerInstructions;
                 })
                 .WithStdioServerTransport()
-                .WithTools<CatalogTools>();
+                .WithTools<CatalogTools>()
+                .WithResources<AppViews>();
 
             await builder.Build().RunAsync();
             return 0;
