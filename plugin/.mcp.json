@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fast-video-cataloger": {
+      "command": "C:\\Program Files\\FastVideoCataloger\\fvc-mcp.exe",
+      "args": []
+    }
+  }
+}

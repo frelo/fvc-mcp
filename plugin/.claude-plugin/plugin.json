@@ -1,0 +1,14 @@
+{
+  "name": "fast-video-cataloger",
+  "displayName": "Fast Video Cataloger",
+  "version": "10.7.0",
+  "description": "Search, view and tag your own video library on Windows: find footage by what was said or what the picture shows. Requires Fast Video Cataloger 10.7 or later.",
+  "author": {
+    "name": "VideoStorm Sweden AB",
+    "url": "https://videocataloger.com/"
+  },
+  "homepage": "https://videocataloger.com/mcp-server-video-library/",
+  "repository": "https://github.com/frelo/fvc-mcp",
+  "license": "MIT",
+  "keywords": ["video", "footage", "video library", "video search", "transcripts", "windows"]
+}
