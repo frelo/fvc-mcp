@@ -35,10 +35,11 @@ programs on your own computer can connect, with a key the connector reads by its
 
 ## Install
 
-### Claude Desktop: one click
+### Claude Desktop: extension
 
-Download `fvc-mcp-<version>.mcpb` from [Releases](https://github.com/frelo/fvc-mcp/releases) and
-open it. Leave the server address and API key empty to use the catalog open in the program.
+Download `fvc-mcp-<version>.mcpb` from [Releases](https://github.com/frelo/fvc-mcp/releases). In
+Claude Desktop, go to **Settings > Desktop app**, click **Manage** next to Extensions, and
+drag the file to that page. Then click **Install**. Leave the server address and API key empty to use the catalog open in the program.
 
 ### Claude Desktop: config file
 
